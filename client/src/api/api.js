@@ -1,0 +1,27 @@
+import axios from 'axios'
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+})
+
+api.interceptors.request.use(config => {
+  const token = localStorage.getItem('repolens_token')
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+api.interceptors.response.use(
+  res => res,
+  err => {
+    // Don't redirect on auth endpoint failures — let the component handle it
+    const isAuthEndpoint = err.config?.url?.includes('/auth/')
+    if (err.response?.status === 401 && !isAuthEndpoint) {
+      localStorage.removeItem('repolens_token')
+      localStorage.removeItem('repolens_user')
+      window.location.href = '/login'
+    }
+    return Promise.reject(err)
+  }
+)
+
+export default api
